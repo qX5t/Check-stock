@@ -3,119 +3,121 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ร้านธนภรรุ่งเรือง - ระบบเช็ควันหมดอายุ</title>
+    <title>ร้านธนภรรุ่งเรือง - ระบบเช็ควันหมดอายุสินค้า</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        // --- ส่วนที่แก้ไข: ฝัง Google Script URL ลงในโค้ด ---
-        const CONFIG_GAS_URL = "https://script.google.com/macros/s/AKfycbwvYywhqq04FdOT4U_KOef_FB1kcS3mI0abviyetOA/dev";
-        const APP_ID = 'thanaphat-shop-v1';
-        
         tailwind.config = {
-            theme: { extend: { fontFamily: { sans: ['Sarabun', 'sans-serif'] } } }
+            theme: {
+                extend: {
+                    colors: {
+                        pastel: { 50: '#f0fbf5', 100: '#e1f7eb', 200: '#c2f0d5', 300: '#94e3b7', 400: '#5ecb90', 500: '#3fa370', 600: '#2d8256', 900: '#143d28' }
+                    }
+                }
+            }
         }
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;800&display=swap" rel="stylesheet">
     <style>
         *, body, input, select, button, textarea, option { font-family: 'Sarabun', sans-serif !important; }
         body { background-color: #f4fcf7; font-size: 1.125rem; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
-        .mic-active-glow { animation: record-pulse 1.5s infinite; background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #ef4444 !important; }
-        @keyframes record-pulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0px rgba(239, 68, 68, 0.4); } 50% { transform: scale(1.08); box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } }
+        .mic-active-glow { animation: record-pulse 1.5s infinite; background-color: #fee2e2 !important; border-color: #ef4444 !important; }
+        @keyframes record-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
     </style>
 </head>
-<body class="h-full flex flex-col text-slate-900 antialiased">
+<body class="h-full flex flex-col text-pastel-900">
 
-    <!-- Header -->
-    <header class="bg-white border-b-2 border-slate-100 sticky top-0 z-30 shadow-sm py-4">
+    <header class="bg-white border-b-2 border-pastel-100 sticky top-0 z-30 py-4 shadow-sm">
         <div class="max-w-5xl mx-auto px-4 flex justify-between items-center">
-            <div>
-                <h1 class="text-2xl font-extrabold text-slate-900">ร้านธนภรรุ่งเรือง</h1>
-                <p class="text-xs font-bold text-emerald-600">สถานะ: เชื่อมต่อระบบคลาวด์อัตโนมัติแล้ว</p>
-            </div>
-            <div id="statusIndicator" class="w-3 h-3 bg-emerald-500 rounded-full animate-pulse"></div>
+            <h1 class="text-2xl font-extrabold">🏪 ร้านธนภรรุ่งเรือง</h1>
+            <span class="px-4 py-1.5 rounded-full bg-pastel-100 text-pastel-700 text-sm font-bold border border-pastel-200">สถานะ: ข้อมูลอัปเดตทันที</span>
         </div>
     </header>
 
-    <main class="flex-1 max-w-5xl w-full mx-auto p-4 space-y-6">
-        <!-- ฟอร์มบันทึก -->
-        <div class="bg-white rounded-3xl p-6 border-2 border-emerald-100 shadow-sm">
+    <main class="flex-1 max-w-5xl w-full mx-auto p-4 space-y-6 pb-20">
+        <!-- Dashboard เลขสรุป -->
+        <div class="grid grid-cols-2 gap-4">
+            <div onclick="setFilter('expired')" class="bg-rose-50 p-6 rounded-3xl border-2 border-rose-200 text-center cursor-pointer hover:bg-rose-100">
+                <span class="text-rose-700 font-bold">หมดอายุแล้ว</span>
+                <p id="statExpired" class="text-5xl font-black text-rose-600">0</p>
+            </div>
+            <div onclick="setFilter('expiring')" class="bg-amber-50 p-6 rounded-3xl border-2 border-amber-200 text-center cursor-pointer hover:bg-amber-100">
+                <span class="text-amber-700 font-bold">วิกฤต (7 วัน)</span>
+                <p id="statExpiring" class="text-5xl font-black text-amber-600">0</p>
+            </div>
+        </div>
+
+        <!-- ฟอร์ม -->
+        <div class="bg-white p-6 rounded-3xl border-2 border-pastel-100">
             <form id="productForm" class="space-y-4">
-                <input type="text" id="productName" required placeholder="ชื่อสินค้า..." class="w-full px-5 py-4 text-lg rounded-2xl border-2 border-slate-200">
-                <input type="date" id="productExpiry" required class="w-full h-16 px-5 text-lg rounded-2xl border-2 border-slate-200 font-bold">
-                <button type="submit" class="w-full bg-emerald-500 text-white font-black py-5 rounded-3xl text-xl hover:bg-emerald-600 transition">บันทึกข้อมูล</button>
+                <input type="text" id="productName" required placeholder="ชื่อสินค้า..." class="w-full px-5 py-4 text-lg rounded-2xl border-2 border-pastel-200">
+                <input type="date" id="productExpiry" required class="w-full px-5 py-4 text-lg rounded-2xl border-2 border-pastel-200">
+                <button type="submit" class="w-full bg-pastel-500 text-white font-black py-5 rounded-2xl text-xl">บันทึกสินค้าใหม่</button>
             </form>
         </div>
 
         <!-- รายการสินค้า -->
-        <div id="productCardsContainer" class="space-y-4">
-            <!-- ข้อมูลจะโหลดมาแสดงที่นี่ -->
+        <div class="bg-white p-6 rounded-3xl border-2 border-pastel-100">
+            <h2 class="text-xl font-extrabold mb-4">📦 รายการสินค้าสะสม</h2>
+            <div id="productCardsContainer" class="space-y-4"></div>
         </div>
     </main>
 
     <script>
-        let products = [];
+        let products = JSON.parse(localStorage.getItem('thanaphat_data')) || [];
+        let currentFilter = 'all';
+        let chart = null;
 
-        // โหลดข้อมูลอัตโนมัติเมื่อเปิดหน้าเว็บ
-        window.addEventListener('DOMContentLoaded', () => {
-            fetchData();
-            // ตั้งเวลาดึงข้อมูลใหม่ทุก 10 วินาที
-            setInterval(fetchData, 10000);
-        });
-
-        async function fetchData() {
-            try {
-                const res = await fetch(CONFIG_GAS_URL);
-                const data = await res.json();
-                products = data;
-                renderProducts();
-            } catch (err) {
-                console.error("Error fetching data:", err);
-            }
-        }
-
-        function renderProducts() {
-            const container = document.getElementById('productCardsContainer');
-            container.innerHTML = products.map(item => `
-                <div class="bg-white p-5 rounded-2xl border-2 border-slate-100 flex justify-between items-center">
-                    <div>
-                        <p class="font-bold text-lg">${item.name}</p>
-                        <p class="text-sm text-slate-500">หมดอายุ: ${item.expiryDate}</p>
-                    </div>
-                    <button onclick="deleteProduct('${item.id}')" class="text-rose-500 font-bold">ลบ</button>
-                </div>
-            `).join('');
-        }
-
-        document.getElementById('productForm').addEventListener('submit', async (e) => {
+        document.getElementById('productForm').addEventListener('submit', (e) => {
             e.preventDefault();
-            const newProduct = {
-                id: 'PROD-' + Date.now(),
+            products.unshift({
+                id: Date.now(),
                 name: document.getElementById('productName').value,
-                expiryDate: document.getElementById('productExpiry').value,
-                action: 'add'
-            };
-
-            await fetch(CONFIG_GAS_URL, {
-                method: 'POST',
-                mode: 'no-cors',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(newProduct)
+                expiry: document.getElementById('productExpiry').value
             });
-
-            document.getElementById('productForm').reset();
-            fetchData();
+            saveAndRefresh();
+            e.target.reset();
         });
 
-        async function deleteProduct(id) {
-            await fetch(CONFIG_GAS_URL, {
-                method: 'POST',
-                mode: 'no-cors',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'delete', id: id })
-            });
-            fetchData();
+        function saveAndRefresh() {
+            localStorage.setItem('thanaphat_data', JSON.stringify(products));
+            render();
         }
+
+        function deleteItem(id) {
+            products = products.filter(p => p.id !== id);
+            saveAndRefresh();
+        }
+
+        function setFilter(f) { currentFilter = f; render(); }
+
+        function render() {
+            const container = document.getElementById('productCardsContainer');
+            container.innerHTML = '';
+            let exp = 0, warn = 0;
+            const today = new Date(); today.setHours(0,0,0,0);
+
+            const display = products.filter(p => {
+                const diff = Math.ceil((new Date(p.expiry) - today) / (1000 * 60 * 60 * 24));
+                if (diff <= 0) exp++; else if (diff <= 7) warn++;
+                if (currentFilter === 'expired') return diff <= 0;
+                if (currentFilter === 'expiring') return diff > 0 && diff <= 7;
+                return true;
+            });
+
+            document.getElementById('statExpired').textContent = exp;
+            document.getElementById('statExpiring').textContent = warn;
+
+            display.forEach(p => {
+                const div = document.createElement('div');
+                div.className = "p-4 border-2 rounded-2xl flex justify-between items-center bg-white";
+                div.innerHTML = `<div><p class="font-bold">${p.name}</p><p class="text-xs text-pastel-500">หมดอายุ: ${p.expiry}</p></div>
+                                <button onclick="deleteItem(${p.id})" class="bg-rose-50 text-rose-600 px-4 py-2 rounded-xl font-bold">ลบ</button>`;
+                container.appendChild(div);
+            });
+        }
+        render();
     </script>
 </body>
 </html>
