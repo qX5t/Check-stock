@@ -1,123 +1,496 @@
 <!DOCTYPE html>
-<html lang="th" class="h-full bg-[#f4fcf7]">
+<html lang="th">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ร้านธนภรรุ่งเรือง - ระบบเช็ควันหมดอายุสินค้า</title>
+    <title>ระบบสต๊อกสินค้าหมดอายุ - ร้านธนภรรุ่งเรือง</title>
+    <!-- Tailwind CSS for premium layout styling -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        pastel: { 50: '#f0fbf5', 100: '#e1f7eb', 200: '#c2f0d5', 300: '#94e3b7', 400: '#5ecb90', 500: '#3fa370', 600: '#2d8256', 900: '#143d28' }
-                    }
-                }
-            }
-        }
-    </script>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- Google Fonts: Sarabun (ฟอนต์มีหัว ขนาดใหญ่ อ่านง่ายที่สุดสำหรับทุกคน) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
     <style>
-        *, body, input, select, button, textarea, option { font-family: 'Sarabun', sans-serif !important; }
-        body { background-color: #f4fcf7; font-size: 1.125rem; }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .mic-active-glow { animation: record-pulse 1.5s infinite; background-color: #fee2e2 !important; border-color: #ef4444 !important; }
-        @keyframes record-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+        body { 
+            background: linear-gradient(135deg, #f2faf4 0%, #f7fbf8 100%); 
+            font-family: 'Sarabun', sans-serif;
+            color: #0f172a; /* สีตัวหนังสือเข้ม Contrast สูงสุดสำหรับการมองเห็น */
+            min-height: 100vh;
+        }
+        
+        .stat-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+        
+        /* Highlight Active Filters (ขอบหนาสามมิติ เด่นชัดมาก) */
+        .active-filter-safe { 
+            border: 4px solid #047857 !important; 
+            background-color: #ecfdf5 !important; 
+            transform: scale(1.03);
+            box-shadow: 0 10px 25px -3px rgba(16, 185, 129, 0.25);
+        }
+        .active-filter-warn { 
+            border: 4px solid #b45309 !important; 
+            background-color: #fffbeb !important; 
+            transform: scale(1.03);
+            box-shadow: 0 10px 25px -3px rgba(245, 158, 11, 0.25);
+        }
+        .active-filter-urgent { 
+            border: 4px solid #c2410c !important; 
+            background-color: #fff7ed !important; 
+            transform: scale(1.03);
+            box-shadow: 0 10px 25px -3px rgba(249, 115, 22, 0.25);
+        }
+        .active-filter-expired { 
+            border: 4px solid #b91c1c !important; 
+            background-color: #fef2f2 !important; 
+            transform: scale(1.03);
+            box-shadow: 0 10px 25px -3px rgba(239, 68, 68, 0.25);
+        }
+
+        .input-premium:focus {
+            box-shadow: 0 0 0 5px rgba(5, 150, 105, 0.2);
+        }
     </style>
 </head>
-<body class="h-full flex flex-col text-pastel-900">
+<body class="py-10 px-4 sm:px-6 lg:px-8">
 
-    <header class="bg-white border-b-2 border-pastel-100 sticky top-0 z-30 py-4 shadow-sm">
-        <div class="max-w-5xl mx-auto px-4 flex justify-between items-center">
-            <h1 class="text-2xl font-extrabold">🏪 ร้านธนภรรุ่งเรือง</h1>
-            <span class="px-4 py-1.5 rounded-full bg-pastel-100 text-pastel-700 text-sm font-bold border border-pastel-200">สถานะ: ข้อมูลอัปเดตทันที</span>
-        </div>
-    </header>
-
-    <main class="flex-1 max-w-5xl w-full mx-auto p-4 space-y-6 pb-20">
-        <!-- Dashboard เลขสรุป -->
-        <div class="grid grid-cols-2 gap-4">
-            <div onclick="setFilter('expired')" class="bg-rose-50 p-6 rounded-3xl border-2 border-rose-200 text-center cursor-pointer hover:bg-rose-100">
-                <span class="text-rose-700 font-bold">หมดอายุแล้ว</span>
-                <p id="statExpired" class="text-5xl font-black text-rose-600">0</p>
+    <div class="max-w-2xl mx-auto">
+        <!-- Brand Header Section -->
+        <header class="text-center mb-8">
+            <!-- กล่องแสดงสถานะที่ปรับปรุงให้รองรับทั้งออฟไลน์และออนไลน์ทันที -->
+            <div id="cloud-status" class="inline-flex items-center gap-2 bg-blue-100 text-blue-900 px-5 py-2.5 rounded-full text-base font-extrabold border-2 border-blue-300 mb-5 shadow-sm">
+                <span class="relative flex h-3.5 w-3.5">
+                    <span id="status-ping" class="absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                    <span id="status-dot" class="relative inline-flex rounded-full h-3.5 w-3.5 bg-blue-500"></span>
+                </span>
+                <span id="status-text">กำลังตรวจสอบสถานะการเชื่อมต่อ...</span>
             </div>
-            <div onclick="setFilter('expiring')" class="bg-amber-50 p-6 rounded-3xl border-2 border-amber-200 text-center cursor-pointer hover:bg-amber-100">
-                <span class="text-amber-700 font-bold">วิกฤต (7 วัน)</span>
-                <p id="statExpiring" class="text-5xl font-black text-amber-600">0</p>
+            <!-- ขยายชื่อร้านและหัวข้อขนาดใหญ่พิเศษ -->
+            <h1 class="text-5xl font-black tracking-tight text-emerald-950">ร้านธนภรรุ่งเรือง</h1>
+            <p class="text-3xl font-extrabold text-emerald-700 mt-2">รายการสต๊อกสินค้าของร้าน</p>
+            <p class="text-lg text-gray-600 mt-3 font-semibold">แตะที่กล่องสีด้านล่างนี้ ระบบจะเลื่อนไปแสดงรายชื่อสินค้านั้น ๆ ให้ทันที</p>
+        </header>
+
+        <!-- 4 Stats Boxes Grid (2 Top, 2 Bottom) - ขยายตัวหนังสือในกล่องให้ใหญ่สะใจ -->
+        <div class="grid grid-cols-2 gap-5 mb-10">
+            <!-- Safe Box -->
+            <div id="btn-safe" onclick="filterCategory('safe')" class="stat-card cursor-pointer bg-emerald-50 border-2 border-emerald-200 p-6 rounded-3xl text-center hover:bg-emerald-100">
+                <span class="block text-base font-black text-emerald-800 uppercase tracking-wider">🟢 ปลอดภัย (&gt;15 วัน)</span>
+                <span id="count-safe" class="block text-4xl font-black text-emerald-950 mt-2">0</span>
+            </div>
+            <!-- Warning Box -->
+            <div id="btn-warn" onclick="filterCategory('warn')" class="stat-card cursor-pointer bg-amber-50 border-2 border-amber-200 p-6 rounded-3xl text-center hover:bg-amber-100">
+                <span class="block text-base font-black text-amber-800 uppercase tracking-wider">🟡 ใกล้หมด (7-15 วัน)</span>
+                <span id="count-warn" class="block text-4xl font-black text-amber-950 mt-2">0</span>
+            </div>
+            <!-- Urgent Box -->
+            <div id="btn-urgent" onclick="filterCategory('urgent')" class="stat-card cursor-pointer bg-orange-50 border-2 border-orange-200 p-6 rounded-3xl text-center hover:bg-orange-100">
+                <span class="block text-base font-black text-orange-800 uppercase tracking-wider">🟠 เร่งด่วน (&le;7 วัน)</span>
+                <span id="count-urgent" class="block text-4xl font-black text-orange-950 mt-2">0</span>
+            </div>
+            <!-- Expired Box -->
+            <div id="btn-expired" onclick="filterCategory('expired')" class="stat-card cursor-pointer bg-red-50 border-2 border-red-200 p-6 rounded-3xl text-center hover:bg-red-100">
+                <span class="block text-base font-black text-red-800 uppercase tracking-wider">🔴 หมดอายุแล้ว</span>
+                <span id="count-expired" class="block text-4xl font-black text-red-950 mt-2">0</span>
             </div>
         </div>
 
-        <!-- ฟอร์ม -->
-        <div class="bg-white p-6 rounded-3xl border-2 border-pastel-100">
-            <form id="productForm" class="space-y-4">
-                <input type="text" id="productName" required placeholder="ชื่อสินค้า..." class="w-full px-5 py-4 text-lg rounded-2xl border-2 border-pastel-200">
-                <input type="date" id="productExpiry" required class="w-full px-5 py-4 text-lg rounded-2xl border-2 border-pastel-200">
-                <button type="submit" class="w-full bg-pastel-500 text-white font-black py-5 rounded-2xl text-xl">บันทึกสินค้าใหม่</button>
-            </form>
+        <!-- Add Product Luxury Form Container -->
+        <div class="bg-white border-2 border-gray-200 p-8 rounded-3xl shadow-lg mb-10">
+            <h2 class="text-xl font-black text-gray-900 mb-6 flex items-center gap-2.5 border-b pb-4 border-gray-200">
+                <div class="p-2 rounded-xl bg-emerald-100 text-emerald-800">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+                </div>
+                เพิ่มรายการสินค้าใหม่เข้าสต๊อก
+            </h2>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-6">
+                <div>
+                    <label class="block text-lg font-black text-gray-800 mb-2 ml-1">ชื่อสินค้าหรือวัตถุดิบ</label>
+                    <input type="text" id="itemName" placeholder="พิมพ์ชื่อสินค้า เช่น นมหวาน, ข้าวสาร" 
+                        class="w-full p-4 bg-gray-50 border-2 border-gray-300 rounded-2xl text-lg font-bold focus:outline-none focus:border-emerald-500 focus:bg-white transition-all input-premium text-gray-950 placeholder-gray-400">
+                </div>
+                <div>
+                    <label class="block text-lg font-black text-gray-800 mb-2 ml-1">วันหมดอายุ (คลิกเลือกปฏิทิน)</label>
+                    <input type="date" id="expiryDate" 
+                        class="w-full p-4 bg-gray-50 border-2 border-gray-300 rounded-2xl text-lg font-bold focus:outline-none focus:border-emerald-500 focus:bg-white transition-all text-gray-950 input-premium">
+                </div>
+            </div>
+            
+            <button onclick="addItem()" class="w-full bg-emerald-700 hover:bg-emerald-850 active:scale-[0.99] text-white py-4.5 rounded-2xl font-black text-xl transition-all shadow-md shadow-emerald-200 flex items-center justify-center gap-2">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                กดปุ่มนี้เพื่อ "บันทึกสินค้าสต๊อก"
+            </button>
         </div>
 
-        <!-- รายการสินค้า -->
-        <div class="bg-white p-6 rounded-3xl border-2 border-pastel-100">
-            <h2 class="text-xl font-extrabold mb-4">📦 รายการสินค้าสะสม</h2>
-            <div id="productCardsContainer" class="space-y-4"></div>
+        <!-- Section List Sub-Header & Anchor target for scrolling -->
+        <div id="list-section" class="flex justify-between items-center mb-6 px-1 pt-2 border-t-2 border-gray-200/60">
+            <h3 id="list-title" class="text-xl font-black text-emerald-950">📦 รายการสินค้าทั้งหมดในสต๊อก</h3>
+            <button id="clear-filter" onclick="filterCategory('all')" class="hidden text-base font-black text-emerald-800 bg-emerald-100 hover:bg-emerald-200 px-4 py-2.5 rounded-2xl border-2 border-emerald-300 transition-all shadow-sm">
+                แสดงทั้งหมด
+            </button>
         </div>
-    </main>
 
-    <script>
-        let products = JSON.parse(localStorage.getItem('thanaphat_data')) || [];
+        <!-- Dynamic Product Content Area -->
+        <div id="productList" class="space-y-4 mb-20">
+            <!-- ข้อความเริ่มต้นระหว่างระบบกำลังวิเคราะห์โหมด -->
+            <div class="text-center py-16 text-lg font-bold text-gray-500 bg-white rounded-3xl border-2 border-gray-100">
+                กำลังเปิดระบบความเร็วสูง...
+            </div>
+        </div>
+    </div>
+
+    <!-- Premium Toast Alert Container (ปรับขนาดใหญ่เด่นชัด) -->
+    <div id="toast" class="fixed bottom-8 left-1/2 transform -translate-x-1/2 md:translate-x-0 md:left-auto md:right-8 px-8 py-5 rounded-3xl text-lg font-black shadow-2xl transition-all duration-300 translate-y-10 opacity-0 pointer-events-none z-50 text-center"></div>
+
+    <script type="module">
+        // ค้นหาการตั้งค่าตัวแปรระบบ Firebase ว่าถูกป้อนมาหรือไม่
+        const hasFirebase = typeof __firebase_config !== 'undefined' && __firebase_config;
+        
+        let products = [];
         let currentFilter = 'all';
-        let chart = null;
+        let isCloudMode = false;
+        let db = null;
+        let auth = null;
+        let productsCol = null;
+        let appId = 'thanaphat-rueng-rueng-app';
 
-        document.getElementById('productForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            products.unshift({
-                id: Date.now(),
-                name: document.getElementById('productName').value,
-                expiry: document.getElementById('productExpiry').value
-            });
-            saveAndRefresh();
-            e.target.reset();
-        });
+        // ฟังก์ชันช่วยจัดรูปแบบวันที่ปฏิทิน
+        function getOffsetDateString(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
 
-        function saveAndRefresh() {
-            localStorage.setItem('thanaphat_data', JSON.stringify(products));
+        // จัดเตรียมชุดข้อมูลตัวอย่างพรีเมียมกรณีเปิดใช้งานออฟไลน์ครั้งแรก
+        const mockDefaults = [
+            { id: "mock1", name: "🥛 นมสดพาสเจอร์ไรส์รสจืด (แกลลอนใหญ่)", date: getOffsetDateString(3) }, 
+            { id: "mock2", name: "🍞 ขนมปังแซนด์วิชแผ่นแถวใหญ่พิเศษ", date: getOffsetDateString(9) },  
+            { id: "mock3", name: "🥚 ไข่สดปลอดสารเบอร์ 1 (แผง 30 ฟอง)", date: getOffsetDateString(22) }, 
+            { id: "mock4", name: "🥩 อกไก่นุ่มสุกพร้อมทานแช่เย็น", date: getOffsetDateString(-2) }    
+        ];
+
+        // ฟังก์ชันเริ่มต้นระบบ (ตรวจจับออฟไลน์/ออนไลน์ทันทีแบบไม่มีดีเลย์)
+        async function startSystem() {
+            if (hasFirebase) {
+                try {
+                    // หากมีคอนฟิกคลาวด์ ให้ทำการโหลดโมดูล Firebase เพื่อเชื่อมต่อทันที
+                    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js");
+                    const { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js");
+                    const { getFirestore, collection, doc, deleteDoc, onSnapshot, addDoc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+                    appId = typeof __app_id !== 'undefined' ? __app_id : 'thanaphat-rueng-rueng-app';
+                    productsCol = collection(db, 'artifacts', appId, 'public', 'data', 'products');
+                    
+                    isCloudMode = true;
+
+                    // สั่งล็อกอินเข้าระบบคลาวด์ (RULE 3)
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    // ฟังการเปลี่ยนสถานะการล็อกอินและดึงข้อมูลมาแสดงผลแบบเรียลไทม์
+                    onAuthStateChanged(auth, (user) => {
+                        if (user) {
+                            // อัปเดตสถานะของกล่องข้อความด้านบนให้เป็นออนไลน์
+                            const statusBox = document.getElementById('cloud-status');
+                            statusBox.className = "inline-flex items-center gap-2 bg-emerald-500 text-white px-5 py-2.5 rounded-full text-base font-extrabold border-2 border-emerald-400 mb-5 shadow-md";
+                            document.getElementById('status-ping').className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
+                            document.getElementById('status-dot').className = "relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500";
+                            document.getElementById('status-text').innerText = "🟢 เชื่อมต่อระบบคลาวด์ออนไลน์แล้ว";
+
+                            // ฟังการอัปเดตสต๊อกออนไลน์
+                            onSnapshot(productsCol, (snapshot) => {
+                                products = [];
+                                snapshot.forEach(doc => {
+                                    products.push({ id: doc.id, ...doc.data() });
+                                });
+
+                                // ถ้าเปิดใช้คลาวด์ครั้งแรกแล้วคลาวด์ว่าง ให้ใส่สินค้าจำลองเริ่มต้นให้
+                                if (products.length === 0) {
+                                    mockDefaults.forEach(async (item) => {
+                                        await addDoc(productsCol, { name: item.name, date: item.date });
+                                    });
+                                } else {
+                                    render();
+                                }
+                            }, (error) => {
+                                console.error("Snapshot error:", error);
+                                fallbackToLocalMode("คลาวด์ขัดข้อง สลับมาบันทึกในเครื่องแทน");
+                            });
+                        }
+                    });
+
+                } catch (e) {
+                    console.error("Firebase init failed:", e);
+                    fallbackToLocalMode("เกิดข้อผิดพลาดในการโหลดระบบคลาวด์");
+                }
+            } else {
+                // หากอยู่นอกระบบ ไม่มีคลาวด์ ให้ตัดมาใช้ LocalStorage ทันทีใน 0.001 วินาที
+                fallbackToLocalMode("💾 บันทึกในเครื่องนี้ปลอดภัย (โหลดเร็วพิเศษ)");
+            }
+        }
+
+        // ฟังก์ชันสลับไปโหมดออฟไลน์บันทึกในเครื่องทันที
+        function fallbackToLocalMode(message) {
+            isCloudMode = false;
+            
+            // อัปเดตกล่องสถานะเป็นสีฟ้า สว่าง ชัดเจน
+            const statusBox = document.getElementById('cloud-status');
+            statusBox.className = "inline-flex items-center gap-2 bg-blue-100 text-blue-900 px-5 py-2.5 rounded-full text-base font-extrabold border-2 border-blue-300 mb-5 shadow-sm";
+            document.getElementById('status-ping').className = "absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-0"; // หยุดกระพริบ
+            document.getElementById('status-dot').className = "relative inline-flex rounded-full h-3.5 w-3.5 bg-blue-500";
+            document.getElementById('status-text').innerText = message;
+
+            // โหลดข้อมูลใน LocalStorage ทันที
+            const savedData = localStorage.getItem('myProducts');
+            if (savedData) {
+                products = JSON.parse(savedData);
+            } else {
+                products = [...mockDefaults];
+                localStorage.setItem('myProducts', JSON.stringify(products));
+            }
             render();
         }
 
-        function deleteItem(id) {
-            products = products.filter(p => p.id !== id);
-            saveAndRefresh();
+        // เชื่อมโยงฟังก์ชันสำหรับใช้งานบนหน้าเว็บ (Global scope)
+        window.addItem = async function() {
+            const nameInput = document.getElementById('itemName');
+            const dateInput = document.getElementById('expiryDate');
+            
+            const name = nameInput.value.trim();
+            const date = dateInput.value;
+            
+            if (!name || !date) {
+                showToast("กรุณากรอกชื่อสินค้าและระบุวันหมดอายุให้ครบถ้วนด้วยนะครับ 😊", "error");
+                return;
+            }
+
+            if (isCloudMode && auth.currentUser) {
+                try {
+                    // นำเข้าโมดูล Firestore ตัวบันทึก
+                    const { addDoc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+                    await addDoc(productsCol, { name, date });
+                    showToast("เพิ่มเข้าสต๊อกออนไลน์สำเร็จ!", "success");
+                } catch (e) {
+                    showToast("บันทึกออนไลน์ล้มเหลว", "error");
+                }
+            } else {
+                // บันทึกในเครื่องทันทีแบบรวดเร็ว
+                const newId = 'local_' + Date.now();
+                products.push({ id: newId, name, date });
+                localStorage.setItem('myProducts', JSON.stringify(products));
+                showToast("บันทึกสินค้าเรียบร้อยแล้ว!", "success");
+                render();
+            }
+
+            nameInput.value = '';
+            dateInput.value = '';
+            scrollToSection();
         }
 
-        function setFilter(f) { currentFilter = f; render(); }
-
-        function render() {
-            const container = document.getElementById('productCardsContainer');
-            container.innerHTML = '';
-            let exp = 0, warn = 0;
-            const today = new Date(); today.setHours(0,0,0,0);
-
-            const display = products.filter(p => {
-                const diff = Math.ceil((new Date(p.expiry) - today) / (1000 * 60 * 60 * 24));
-                if (diff <= 0) exp++; else if (diff <= 7) warn++;
-                if (currentFilter === 'expired') return diff <= 0;
-                if (currentFilter === 'expiring') return diff > 0 && diff <= 7;
-                return true;
-            });
-
-            document.getElementById('statExpired').textContent = exp;
-            document.getElementById('statExpiring').textContent = warn;
-
-            display.forEach(p => {
-                const div = document.createElement('div');
-                div.className = "p-4 border-2 rounded-2xl flex justify-between items-center bg-white";
-                div.innerHTML = `<div><p class="font-bold">${p.name}</p><p class="text-xs text-pastel-500">หมดอายุ: ${p.expiry}</p></div>
-                                <button onclick="deleteItem(${p.id})" class="bg-rose-50 text-rose-600 px-4 py-2 rounded-xl font-bold">ลบ</button>`;
-                container.appendChild(div);
-            });
+        window.deleteItem = async function(productId) {
+            if (isCloudMode && auth.currentUser) {
+                try {
+                    const { getFirestore, doc, deleteDoc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'products', productId);
+                    await deleteDoc(docRef);
+                    showToast("ลบสินค้าจากสต๊อกเรียบร้อย", "success");
+                } catch (e) {
+                    showToast("ลบไม่สำเร็จ", "error");
+                }
+            } else {
+                // ลบจากความจำตัวเครื่องทันที
+                products = products.filter(p => p.id !== productId);
+                localStorage.setItem('myProducts', JSON.stringify(products));
+                showToast("ลบสินค้าเรียบร้อยแล้ว", "success");
+                render();
+            }
         }
-        render();
+
+        // ฟังก์ชันช่วยอำนวยความสะดวกเรื่องการคำนวณและดีไซน์
+        function parseLocalDate(dateStr) {
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return new Date();
+            return new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+        }
+
+        function getDaysDifference(targetDateStr) {
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+
+            const expDate = parseLocalDate(targetDateStr);
+            expDate.setHours(0, 0, 0, 0);
+
+            const diffTime = expDate.getTime() - now.getTime();
+            return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        }
+
+        function getCategory(diff) {
+            if (diff < 0) return 'expired';
+            if (diff <= 7) return 'urgent';
+            if (diff <= 15) return 'warn';
+            return 'safe';
+        }
+
+        function showToast(message, type = 'error') {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            if (type === 'success') {
+                toast.className = "fixed bottom-8 left-1/2 transform -translate-x-1/2 md:translate-x-0 md:left-auto md:right-8 px-8 py-5 rounded-3xl text-lg font-black shadow-2xl transition-all duration-300 translate-y-0 opacity-100 bg-emerald-800 text-white z-50 text-center border-2 border-emerald-400";
+            } else {
+                toast.className = "fixed bottom-8 left-1/2 transform -translate-x-1/2 md:translate-x-0 md:left-auto md:right-8 px-8 py-5 rounded-3xl text-lg font-black shadow-2xl transition-all duration-300 translate-y-0 opacity-100 bg-red-800 text-white z-50 text-center border-2 border-red-400";
+            }
+            
+            setTimeout(() => {
+                toast.className = "fixed bottom-8 left-1/2 transform -translate-x-1/2 md:translate-x-0 md:left-auto md:right-8 px-8 py-5 rounded-3xl text-lg font-black shadow-2xl transition-all duration-300 translate-y-10 opacity-0 pointer-events-none z-50 text-center";
+            }, 3000);
+        }
+
+        function updateStats() {
+            let safe = 0, warn = 0, urgent = 0, expired = 0;
+
+            products.forEach(p => {
+                const diff = getDaysDifference(p.date);
+                const cat = getCategory(diff);
+                if (cat === 'expired') expired++;
+                else if (cat === 'urgent') urgent++;
+                else if (cat === 'warn') warn++;
+                else safe++;
+            });
+
+            document.getElementById('count-safe').innerText = safe;
+            document.getElementById('count-warn').innerText = warn;
+            document.getElementById('count-urgent').innerText = urgent;
+            document.getElementById('count-expired').innerText = expired;
+        }
+
+        function scrollToSection() {
+            setTimeout(() => {
+                const target = document.getElementById('list-section');
+                if (target) {
+                    target.scrollIntoView({ 
+                        behavior: 'smooth', 
+                        block: 'start' 
+                    });
+                }
+            }, 100);
+        }
+
+        window.filterCategory = function(cat) {
+            currentFilter = cat;
+            const clearBtn = document.getElementById('clear-filter');
+            const title = document.getElementById('list-title');
+            
+            ['safe', 'warn', 'urgent', 'expired'].forEach(c => {
+                document.getElementById(`btn-${c}`).className = "stat-card cursor-pointer p-6 rounded-3xl text-center transition-all hover:bg-opacity-80 border-2";
+                if (c === 'safe') document.getElementById(`btn-safe`).classList.add('bg-emerald-50/60', 'border-emerald-200');
+                if (c === 'warn') document.getElementById(`btn-warn`).classList.add('bg-amber-50/60', 'border-amber-200');
+                if (c === 'urgent') document.getElementById(`btn-urgent`).classList.add('bg-orange-50/60', 'border-orange-200');
+                if (c === 'expired') document.getElementById(`btn-expired`).classList.add('bg-red-50/60', 'border-red-200');
+            });
+            
+            if (cat === 'all') {
+                clearBtn.classList.add('hidden');
+                title.innerText = "📦 รายการสินค้าทั้งหมดในสต๊อก";
+            } else {
+                clearBtn.classList.remove('hidden');
+                document.getElementById(`btn-${cat}`).classList.add(`active-filter-${cat}`);
+                const titles = { 
+                    safe: '🟢 แสดงรายการปลอดภัย (>15 วัน)', 
+                    warn: '🟡 แสดงรายการใกล้หมดอายุ (7-15 วัน)', 
+                    urgent: '🟠 แสดงรายการเร่งด่วน (≤7 วัน)', 
+                    expired: '🔴 แสดงรายการที่หมดอายุแล้ว' 
+                };
+                title.innerText = titles[cat];
+            }
+            
+            render();
+            scrollToSection();
+        }
+
+        window.render = function() {
+            const list = document.getElementById('productList');
+            let filteredProducts = products.map(p => ({ ...p }));
+
+            if (currentFilter !== 'all') {
+                filteredProducts = filteredProducts.filter(p => {
+                    const diff = getDaysDifference(p.date);
+                    return getCategory(diff) === currentFilter;
+                });
+            }
+
+            filteredProducts.sort((a, b) => getDaysDifference(a.date) - getDaysDifference(b.date));
+
+            if (filteredProducts.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-16 text-lg font-black text-gray-500 border-2 border-dashed border-gray-300 rounded-3xl bg-white animate-fade-in">
+                        <svg class="w-12 h-12 text-gray-300 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                        ไม่มีรายการสินค้าในหมวดหมู่นี้
+                    </div>`;
+                updateStats();
+                return;
+            }
+
+            list.innerHTML = filteredProducts.map(p => {
+                const diff = getDaysDifference(p.date);
+                
+                let cardClass = "hover:border-emerald-300 border-gray-200";
+                let badge = `<span class="text-base font-black text-emerald-950 bg-emerald-100 px-4 py-2 rounded-2xl border-2 border-emerald-300 shadow-sm">เหลืออีก ${diff} วัน</span>`;
+                
+                if (diff < 0) {
+                    cardClass = "border-red-300 hover:border-red-400 bg-red-50/20";
+                    badge = `<span class="text-base font-black text-red-950 bg-red-100 px-4 py-2 rounded-2xl border-2 border-red-300 shadow-sm">หมดอายุแล้ว ${Math.abs(diff)} วัน</span>`;
+                } else if (diff <= 7) {
+                    cardClass = "border-orange-300 hover:border-orange-400 bg-orange-50/20";
+                    badge = `<span class="text-base font-black text-orange-950 bg-orange-100 px-4 py-2 rounded-2xl border-2 border-orange-300 shadow-sm">เหลืออีก ${diff} วัน</span>`;
+                } else if (diff <= 15) {
+                    cardClass = "border-amber-300 hover:border-amber-400 bg-amber-50/20";
+                    badge = `<span class="text-base font-black text-amber-950 bg-amber-100 px-4 py-2 rounded-2xl border-2 border-amber-300 shadow-sm">เหลืออีก ${diff} วัน</span>`;
+                }
+
+                const expDate = parseLocalDate(p.date);
+                const options = { year: 'numeric', month: 'long', day: 'numeric' };
+                const formattedDate = expDate.toLocaleDateString('th-TH', options);
+
+                return `
+                    <div class="p-6 border-2 rounded-3xl ${cardClass} flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-all bg-white shadow-sm hover:shadow-md animate-fade-in">
+                        <div class="flex flex-col gap-2">
+                            <span class="font-extrabold text-gray-900 text-xl tracking-tight leading-snug">${p.name}</span>
+                            <span class="text-base text-gray-600 flex items-center gap-2 font-bold">
+                                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                หมดอายุวันที่: ${formattedDate}
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between w-full sm:w-auto gap-4">
+                            ${badge}
+                            <button onclick="deleteItem('${p.id}')" class="text-red-600 hover:text-white bg-red-50 hover:bg-red-600 p-3.5 rounded-2xl border-2 border-red-200 hover:border-red-600 transition-all shadow-sm" title="ลบสินค้าชิ้นนี้">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            updateStats();
+        }
+
+        // เรียกใช้งานระบบตรวจสอบทันที
+        startSystem();
     </script>
 </body>
 </html>
+
