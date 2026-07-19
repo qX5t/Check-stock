@@ -15,7 +15,7 @@
         body { 
             background: linear-gradient(135deg, #f2faf4 0%, #f7fbf8 100%); 
             font-family: 'Sarabun', sans-serif;
-            color: #0f172a; /* สีตัวหนังสือเข้ม Contrast สูงสุดสำหรับการมองเห็น */
+            color: #0f172a; /* สีตัวหนังสือเข้ม Contrast สูงสุดสำหรับการมองเห็นชัดเจน */
             min-height: 100vh;
         }
         
@@ -26,7 +26,7 @@
             transform: translateY(-3px);
         }
         
-        /* Highlight Active Filters (ขอบหนาสามมิติ เด่นชัดมาก) */
+        /* Premium Highlight Active Filters (ขอบหนาสามมิติ เด่นชัดมากเวลาเลือก) */
         .active-filter-safe { 
             border: 4px solid #047857 !important; 
             background-color: #ecfdf5 !important; 
@@ -57,20 +57,12 @@
         }
     </style>
 </head>
-<body class="py-10 px-4 sm:px-6 lg:px-8">
+<body class="py-12 px-4 sm:px-6 lg:px-8">
 
     <div class="max-w-2xl mx-auto">
         <!-- Brand Header Section -->
         <header class="text-center mb-8">
-            <!-- กล่องแสดงสถานะที่ปรับปรุงให้รองรับทั้งออฟไลน์และออนไลน์ทันที -->
-            <div id="cloud-status" class="inline-flex items-center gap-2 bg-blue-100 text-blue-900 px-5 py-2.5 rounded-full text-base font-extrabold border-2 border-blue-300 mb-5 shadow-sm">
-                <span class="relative flex h-3.5 w-3.5">
-                    <span id="status-ping" class="absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                    <span id="status-dot" class="relative inline-flex rounded-full h-3.5 w-3.5 bg-blue-500"></span>
-                </span>
-                <span id="status-text">กำลังตรวจสอบสถานะการเชื่อมต่อ...</span>
-            </div>
-            <!-- ขยายชื่อร้านและหัวข้อขนาดใหญ่พิเศษ -->
+            <!-- ขยายชื่อร้านและหัวข้อขนาดใหญ่พิเศษ ชัดเจนโดยไม่ต้องมีกล่องสถานะมารบกวนสายตา -->
             <h1 class="text-5xl font-black tracking-tight text-emerald-950">ร้านธนภรรุ่งเรือง</h1>
             <p class="text-3xl font-extrabold text-emerald-700 mt-2">รายการสต๊อกสินค้าของร้าน</p>
             <p class="text-lg text-gray-600 mt-3 font-semibold">แตะที่กล่องสีด้านล่างนี้ ระบบจะเลื่อนไปแสดงรายชื่อสินค้านั้น ๆ ให้ทันที</p>
@@ -124,7 +116,7 @@
             
             <button onclick="addItem()" class="w-full bg-emerald-700 hover:bg-emerald-850 active:scale-[0.99] text-white py-4.5 rounded-2xl font-black text-xl transition-all shadow-md shadow-emerald-200 flex items-center justify-center gap-2">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
-                กดปุ่มนี้เพื่อ "บันทึกสินค้าสต๊อก"
+                กดปุ่มนี้เพื่อ "บันทึกสินค้าลงสต๊อก"
             </button>
         </div>
 
@@ -138,28 +130,14 @@
 
         <!-- Dynamic Product Content Area -->
         <div id="productList" class="space-y-4 mb-20">
-            <!-- ข้อความเริ่มต้นระหว่างระบบกำลังวิเคราะห์โหมด -->
-            <div class="text-center py-16 text-lg font-bold text-gray-500 bg-white rounded-3xl border-2 border-gray-100">
-                กำลังเปิดระบบความเร็วสูง...
-            </div>
+            <!-- Loaded via Javascript function render() -->
         </div>
     </div>
 
     <!-- Premium Toast Alert Container (ปรับขนาดใหญ่เด่นชัด) -->
     <div id="toast" class="fixed bottom-8 left-1/2 transform -translate-x-1/2 md:translate-x-0 md:left-auto md:right-8 px-8 py-5 rounded-3xl text-lg font-black shadow-2xl transition-all duration-300 translate-y-10 opacity-0 pointer-events-none z-50 text-center"></div>
 
-    <script type="module">
-        // ค้นหาการตั้งค่าตัวแปรระบบ Firebase ว่าถูกป้อนมาหรือไม่
-        const hasFirebase = typeof __firebase_config !== 'undefined' && __firebase_config;
-        
-        let products = [];
-        let currentFilter = 'all';
-        let isCloudMode = false;
-        let db = null;
-        let auth = null;
-        let productsCol = null;
-        let appId = 'thanaphat-rueng-rueng-app';
-
+    <script>
         // ฟังก์ชันช่วยจัดรูปแบบวันที่ปฏิทิน
         function getOffsetDateString(days) {
             const d = new Date();
@@ -170,7 +148,7 @@
             return `${yyyy}-${mm}-${dd}`;
         }
 
-        // จัดเตรียมชุดข้อมูลตัวอย่างพรีเมียมกรณีเปิดใช้งานออฟไลน์ครั้งแรก
+        // ตัวอย่างข้อมูลจำลองวันแรกเข้า เพื่อให้เห็นสถานะสีทำงานทันที
         const mockDefaults = [
             { id: "mock1", name: "🥛 นมสดพาสเจอร์ไรส์รสจืด (แกลลอนใหญ่)", date: getOffsetDateString(3) }, 
             { id: "mock2", name: "🍞 ขนมปังแซนด์วิชแผ่นแถวใหญ่พิเศษ", date: getOffsetDateString(9) },  
@@ -178,151 +156,19 @@
             { id: "mock4", name: "🥩 อกไก่นุ่มสุกพร้อมทานแช่เย็น", date: getOffsetDateString(-2) }    
         ];
 
-        // ฟังก์ชันเริ่มต้นระบบ (ตรวจจับออฟไลน์/ออนไลน์ทันทีแบบไม่มีดีเลย์)
-        async function startSystem() {
-            if (hasFirebase) {
-                try {
-                    // หากมีคอนฟิกคลาวด์ ให้ทำการโหลดโมดูล Firebase เพื่อเชื่อมต่อทันที
-                    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js");
-                    const { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js");
-                    const { getFirestore, collection, doc, deleteDoc, onSnapshot, addDoc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
-
-                    const firebaseConfig = JSON.parse(__firebase_config);
-                    const app = initializeApp(firebaseConfig);
-                    auth = getAuth(app);
-                    db = getFirestore(app);
-                    appId = typeof __app_id !== 'undefined' ? __app_id : 'thanaphat-rueng-rueng-app';
-                    productsCol = collection(db, 'artifacts', appId, 'public', 'data', 'products');
-                    
-                    isCloudMode = true;
-
-                    // สั่งล็อกอินเข้าระบบคลาวด์ (RULE 3)
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(auth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(auth);
-                    }
-
-                    // ฟังการเปลี่ยนสถานะการล็อกอินและดึงข้อมูลมาแสดงผลแบบเรียลไทม์
-                    onAuthStateChanged(auth, (user) => {
-                        if (user) {
-                            // อัปเดตสถานะของกล่องข้อความด้านบนให้เป็นออนไลน์
-                            const statusBox = document.getElementById('cloud-status');
-                            statusBox.className = "inline-flex items-center gap-2 bg-emerald-500 text-white px-5 py-2.5 rounded-full text-base font-extrabold border-2 border-emerald-400 mb-5 shadow-md";
-                            document.getElementById('status-ping').className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
-                            document.getElementById('status-dot').className = "relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-500";
-                            document.getElementById('status-text').innerText = "🟢 เชื่อมต่อระบบคลาวด์ออนไลน์แล้ว";
-
-                            // ฟังการอัปเดตสต๊อกออนไลน์
-                            onSnapshot(productsCol, (snapshot) => {
-                                products = [];
-                                snapshot.forEach(doc => {
-                                    products.push({ id: doc.id, ...doc.data() });
-                                });
-
-                                // ถ้าเปิดใช้คลาวด์ครั้งแรกแล้วคลาวด์ว่าง ให้ใส่สินค้าจำลองเริ่มต้นให้
-                                if (products.length === 0) {
-                                    mockDefaults.forEach(async (item) => {
-                                        await addDoc(productsCol, { name: item.name, date: item.date });
-                                    });
-                                } else {
-                                    render();
-                                }
-                            }, (error) => {
-                                console.error("Snapshot error:", error);
-                                fallbackToLocalMode("คลาวด์ขัดข้อง สลับมาบันทึกในเครื่องแทน");
-                            });
-                        }
-                    });
-
-                } catch (e) {
-                    console.error("Firebase init failed:", e);
-                    fallbackToLocalMode("เกิดข้อผิดพลาดในการโหลดระบบคลาวด์");
-                }
-            } else {
-                // หากอยู่นอกระบบ ไม่มีคลาวด์ ให้ตัดมาใช้ LocalStorage ทันทีใน 0.001 วินาที
-                fallbackToLocalMode("💾 บันทึกในเครื่องนี้ปลอดภัย (โหลดเร็วพิเศษ)");
-            }
+        // โหลดข้อมูลใน LocalStorage แบบไวที่สุด ไม่มีดีเลย์คลาวด์
+        let products = [];
+        const savedData = localStorage.getItem('myProducts');
+        if (savedData) {
+            products = JSON.parse(savedData);
+        } else {
+            products = [...mockDefaults];
+            localStorage.setItem('myProducts', JSON.stringify(products));
         }
 
-        // ฟังก์ชันสลับไปโหมดออฟไลน์บันทึกในเครื่องทันที
-        function fallbackToLocalMode(message) {
-            isCloudMode = false;
-            
-            // อัปเดตกล่องสถานะเป็นสีฟ้า สว่าง ชัดเจน
-            const statusBox = document.getElementById('cloud-status');
-            statusBox.className = "inline-flex items-center gap-2 bg-blue-100 text-blue-900 px-5 py-2.5 rounded-full text-base font-extrabold border-2 border-blue-300 mb-5 shadow-sm";
-            document.getElementById('status-ping').className = "absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-0"; // หยุดกระพริบ
-            document.getElementById('status-dot').className = "relative inline-flex rounded-full h-3.5 w-3.5 bg-blue-500";
-            document.getElementById('status-text').innerText = message;
+        let currentFilter = 'all';
 
-            // โหลดข้อมูลใน LocalStorage ทันที
-            const savedData = localStorage.getItem('myProducts');
-            if (savedData) {
-                products = JSON.parse(savedData);
-            } else {
-                products = [...mockDefaults];
-                localStorage.setItem('myProducts', JSON.stringify(products));
-            }
-            render();
-        }
-
-        // เชื่อมโยงฟังก์ชันสำหรับใช้งานบนหน้าเว็บ (Global scope)
-        window.addItem = async function() {
-            const nameInput = document.getElementById('itemName');
-            const dateInput = document.getElementById('expiryDate');
-            
-            const name = nameInput.value.trim();
-            const date = dateInput.value;
-            
-            if (!name || !date) {
-                showToast("กรุณากรอกชื่อสินค้าและระบุวันหมดอายุให้ครบถ้วนด้วยนะครับ 😊", "error");
-                return;
-            }
-
-            if (isCloudMode && auth.currentUser) {
-                try {
-                    // นำเข้าโมดูล Firestore ตัวบันทึก
-                    const { addDoc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
-                    await addDoc(productsCol, { name, date });
-                    showToast("เพิ่มเข้าสต๊อกออนไลน์สำเร็จ!", "success");
-                } catch (e) {
-                    showToast("บันทึกออนไลน์ล้มเหลว", "error");
-                }
-            } else {
-                // บันทึกในเครื่องทันทีแบบรวดเร็ว
-                const newId = 'local_' + Date.now();
-                products.push({ id: newId, name, date });
-                localStorage.setItem('myProducts', JSON.stringify(products));
-                showToast("บันทึกสินค้าเรียบร้อยแล้ว!", "success");
-                render();
-            }
-
-            nameInput.value = '';
-            dateInput.value = '';
-            scrollToSection();
-        }
-
-        window.deleteItem = async function(productId) {
-            if (isCloudMode && auth.currentUser) {
-                try {
-                    const { getFirestore, doc, deleteDoc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
-                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'products', productId);
-                    await deleteDoc(docRef);
-                    showToast("ลบสินค้าจากสต๊อกเรียบร้อย", "success");
-                } catch (e) {
-                    showToast("ลบไม่สำเร็จ", "error");
-                }
-            } else {
-                // ลบจากความจำตัวเครื่องทันที
-                products = products.filter(p => p.id !== productId);
-                localStorage.setItem('myProducts', JSON.stringify(products));
-                showToast("ลบสินค้าเรียบร้อยแล้ว", "success");
-                render();
-            }
-        }
-
-        // ฟังก์ชันช่วยอำนวยความสะดวกเรื่องการคำนวณและดีไซน์
+        // ป้องกันบักข้ามเขตเวลาเมื่อทำการคำนวณวันหมดอายุ
         function parseLocalDate(dateStr) {
             const parts = dateStr.split('-');
             if (parts.length !== 3) return new Date();
@@ -347,11 +193,12 @@
             return 'safe';
         }
 
+        // แสดงผลกล่องแจ้งเตือนพรีเมียม สวยงาม แทนแจ้งเตือนระบบแบบเก่า
         function showToast(message, type = 'error') {
             const toast = document.getElementById('toast');
             toast.innerText = message;
             if (type === 'success') {
-                toast.className = "fixed bottom-8 left-1/2 transform -translate-x-1/2 md:translate-x-0 md:left-auto md:right-8 px-8 py-5 rounded-3xl text-lg font-black shadow-2xl transition-all duration-300 translate-y-0 opacity-100 bg-emerald-800 text-white z-50 text-center border-2 border-emerald-400";
+                toast.className = "fixed bottom-8 left-1/2 transform -translate-x-1/2 md:translate-x-0 md:left-auto md:right-8 px-8 py-5 rounded-3xl text-lg font-black shadow-2xl transition-all duration-300 translate-y-0 opacity-100 bg-emerald-850 text-white z-50 text-center border-2 border-emerald-400";
             } else {
                 toast.className = "fixed bottom-8 left-1/2 transform -translate-x-1/2 md:translate-x-0 md:left-auto md:right-8 px-8 py-5 rounded-3xl text-lg font-black shadow-2xl transition-all duration-300 translate-y-0 opacity-100 bg-red-800 text-white z-50 text-center border-2 border-red-400";
             }
@@ -379,6 +226,7 @@
             document.getElementById('count-expired').innerText = expired;
         }
 
+        // ระบบเลื่อนอัตโนมัติลงมาที่ลิสต์สินค้าเมื่อคลิก
         function scrollToSection() {
             setTimeout(() => {
                 const target = document.getElementById('list-section');
@@ -391,11 +239,44 @@
             }, 100);
         }
 
+        window.addItem = function() {
+            const nameInput = document.getElementById('itemName');
+            const dateInput = document.getElementById('expiryDate');
+            
+            const name = nameInput.value.trim();
+            const date = dateInput.value;
+            
+            if (!name || !date) {
+                showToast("กรุณากรอกชื่อสินค้าและระบุวันหมดอายุให้ครบถ้วนด้วยนะครับ 😊", "error");
+                return;
+            }
+
+            const newId = 'local_' + Date.now();
+            products.push({ id: newId, name, date });
+            localStorage.setItem('myProducts', JSON.stringify(products));
+            
+            showToast("บันทึกสินค้าลงสต๊อกเรียบร้อย!", "success");
+            
+            nameInput.value = '';
+            dateInput.value = '';
+            
+            render();
+            scrollToSection();
+        }
+
+        window.deleteItem = function(productId) {
+            products = products.filter(p => p.id !== productId);
+            localStorage.setItem('myProducts', JSON.stringify(products));
+            showToast("ลบสินค้าเรียบร้อยแล้ว", "success");
+            render();
+        }
+
         window.filterCategory = function(cat) {
             currentFilter = cat;
             const clearBtn = document.getElementById('clear-filter');
             const title = document.getElementById('list-title');
             
+            // รีเซ็ตการแสดงขอบสีของกล่องสถิติทั้งหมดก่อน
             ['safe', 'warn', 'urgent', 'expired'].forEach(c => {
                 document.getElementById(`btn-${c}`).className = "stat-card cursor-pointer p-6 rounded-3xl text-center transition-all hover:bg-opacity-80 border-2";
                 if (c === 'safe') document.getElementById(`btn-safe`).classList.add('bg-emerald-50/60', 'border-emerald-200');
@@ -409,6 +290,7 @@
                 title.innerText = "📦 รายการสินค้าทั้งหมดในสต๊อก";
             } else {
                 clearBtn.classList.remove('hidden');
+                // ไฮไลต์กล่องที่คลิกด้วยสียอดนิยมแบบสามมิติ
                 document.getElementById(`btn-${cat}`).classList.add(`active-filter-${cat}`);
                 const titles = { 
                     safe: '🟢 แสดงรายการปลอดภัย (>15 วัน)', 
@@ -434,6 +316,7 @@
                 });
             }
 
+            // แสดงรายการโดยนำสินค้าที่กำลังจะหมดอายุเร็วที่สุดขึ้นก่อน
             filteredProducts.sort((a, b) => getDaysDifference(a.date) - getDaysDifference(b.date));
 
             if (filteredProducts.length === 0) {
@@ -488,8 +371,8 @@
             updateStats();
         }
 
-        // เรียกใช้งานระบบตรวจสอบทันที
-        startSystem();
+        // เริ่มต้นเรนเดอร์ข้อมูลทันทีเมื่อเปิดเบราว์เซอร์
+        render();
     </script>
 </body>
 </html>
